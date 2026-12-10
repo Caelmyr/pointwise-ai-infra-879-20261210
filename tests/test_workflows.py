@@ -176,3 +176,87 @@ class TestWorkshopCLI(unittest.TestCase):
         boundary = self.do('shift-slice', {'gate':'lower','first':14,'last':14})
         self.assertEqual(boundary['actions'][0]['action'], 'release')
         self.assertEqual(boundary['actions'][0]['operator'], 'miao')
+
+    def test_independent_fragments_rebuild_the_same_evidence_as_the_full_sheet(self):
+        fragments = json.loads((EXAMPLES / 'creek-fragments.json').read_text(encoding='utf-8'))
+        pieces = list(reversed(fragments['fragments']))
+        for index, piece in enumerate(pieces):
+            reply = self.do('ingest', {
+                'survey': 'creek', 'compare': fragments['compare'],
+                'station': piece['station'], 'fragment': piece['fragment'], 'readings': piece['readings'],
+            })
+            self.assertTrue(reply['created'])
+            self.assertEqual(reply['status']['fragment_count'], index + 1)
+        replayed = self.do('ingest', {
+            'survey': 'creek', 'compare': fragments['compare'], **pieces[0],
+        })
+        self.assertFalse(replayed['created'])
+        assembled = self.do('assemble', {'survey': 'creek'})
+        self.assertEqual(assembled['coverage']['upstream']['recorded'], 4)
+        fragment_fit = self.do('fit', {'survey': 'creek', 'lags': [3, 1, 2], 'run': 'pieces'})
+        self.assertEqual(fragment_fit['winners'], [2])
+        self.assertEqual(fragment_fit['scores'][1]['squared_error'], 0)
+        self.assertEqual(fragment_fit['scores'][1]['minutes'], [1, 2, 3, 4])
+        full = self.do('load', 'creek.json')
+        self.assertFalse(full['created'])
+        whole_fit = self.do('fit', {'survey': 'creek', 'lags': [3, 1, 2], 'run': 'whole'})
+        self.assertEqual(whole_fit['fingerprint'], fragment_fit['fingerprint'])
+
+    def test_conflicting_redelivery_is_refused_without_inventing_a_level(self):
+        fragments = json.loads((EXAMPLES / 'creek-fragments.json').read_text(encoding='utf-8'))
+        for piece in fragments['fragments']:
+            self.do('ingest', {'survey': 'creek', 'compare': fragments['compare'], **piece})
+        rival = {'survey': 'creek', 'compare': fragments['compare'],
+                 'station': 'upstream', 'fragment': 'rival', 'readings': [[1, 99]]}
+        denied = self.do('ingest', rival, status=2)
+        self.assertIn('conflicting redelivered levels', denied['error'])
+        self.do('assemble', {'survey': 'creek'})
+        self.assertEqual(self.do('worksheet', {'survey': 'creek'}),
+                         json.loads((EXAMPLES / 'creek.json').read_text(encoding='utf-8')))
+
+    def test_flatbank_pending_and_cover_reservations_show_actual_commitment(self):
+        self.do('demo')
+        fragments = json.loads((EXAMPLES / 'flatbank-fragments.json').read_text(encoding='utf-8'))
+        for piece in fragments['fragments']:
+            self.do('ingest', {'survey': 'flatbank', 'compare': fragments['compare'], **piece})
+        self.do('assemble', {'survey': 'flatbank'})
+        fit = self.do('fit', 'fit-flatbank.json')
+        self.assertEqual(fit['winners'], [1, 3])
+        pending_input = {**json.loads((EXAMPLES / 'reserve-flatbank.json').read_text(encoding='utf-8')),
+                         'reservation': 'flat-pending', 'policy': 'conditional'}
+        pending = self.do('reserve', pending_input)
+        self.assertEqual(pending['status'], 'pending')
+        self.assertEqual([w['periods'] for w in pending['candidate_windows']], [[[11, 13]], [[13, 15]]])
+        blocked = self.do('assign', {'assignment': 'wait', 'reservation': 'flat-pending', 'gate': 'lower'}, status=2)
+        self.assertIn('waiting for wave-front evidence', blocked['error'])
+        cover_input = {**json.loads((EXAMPLES / 'reserve-flatbank.json').read_text(encoding='utf-8')),
+                       'reservation': 'flat-cover', 'policy': 'cover'}
+        cover = self.do('reserve', cover_input)
+        self.assertEqual(cover['periods'], [[11, 15]])
+        self.do('assign', {'assignment': 'cover-shift', 'reservation': 'flat-cover', 'gate': 'lower'})
+        reopened = self.do('handover', {'assignment': 'morning'})
+        self.assertEqual(reopened['accepted']['operator'], 'miao')
+        self.assertEqual([(i['minute'], i['action']) for i in reopened['plan']['instructions']],
+                         [(12, 'retain'), (14, 'release')])
+        waiting = self.do('reserve-audit', {'reservation': 'flat-pending'})
+        self.assertEqual(waiting['waiting_arrivals'], [11, 13])
+        self.assertFalse(waiting['actuatable'])
+
+    def test_wave_front_confirmation_commits_exactly_one_conditional_window(self):
+        fragments = json.loads((EXAMPLES / 'flatbank-fragments.json').read_text(encoding='utf-8'))
+        for piece in fragments['fragments']:
+            self.do('ingest', {'survey': 'flatbank', 'compare': fragments['compare'], **piece})
+        self.do('assemble', {'survey': 'flatbank'})
+        self.do('fit', 'fit-flatbank.json')
+        self.do('reserve', {**json.loads((EXAMPLES / 'reserve-flatbank.json').read_text(encoding='utf-8')),
+                            'reservation': 'flat-pending', 'policy': 'conditional'})
+        for arrival in (10, 12):
+            failure = self.do('confirm-reserve',
+                              {'reservation': 'flat-pending', 'observed_arrival': arrival}, status=2)
+            self.assertIn('no candidate wave-front', failure['error'])
+        confirmed = self.do('confirm-reserve', {'reservation': 'flat-pending', 'observed_arrival': 13})
+        self.assertEqual(confirmed['lag'], 3)
+        self.assertEqual(confirmed['periods'], [[13, 15]])
+        issued = self.do('assign', {'assignment': 'late-wave', 'reservation': 'flat-pending', 'gate': 'east'})
+        self.assertEqual([(i['minute'], i['action']) for i in issued['instructions']],
+                         [(13, 'retain'), (15, 'release')])

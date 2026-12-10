@@ -10,6 +10,8 @@ def issue(registry, payload):
     res_id = identifier(payload['reservation'], 'reservation')
     gate = identifier(payload['gate'], 'gate')
     reservation = registry.get_reservation(res_id)
+    if reservation.get('status') == 'pending':
+        raise ValueError('conditional reservation is waiting for wave-front evidence and cannot be assigned')
     command = tuple(instructions(reservation['periods']))
     if not command:
         raise ValueError('no retained interval to hand over')
@@ -36,7 +38,19 @@ def handover(registry, payload):
     shape(payload, ('assignment',))
     assignment = identifier(payload['assignment'], 'assignment')
     planned, received = registry.get_dispatch(assignment)
-    return {'plan': planned, 'accepted': received}
+    reservation = registry.get_reservation(planned['reservation'])
+    return {
+        'plan': planned,
+        'accepted': received,
+        'commitment': {
+            'reservation': planned['reservation'],
+            'status': reservation['status'],
+            'policy': reservation['policy'],
+            'lag': reservation['lag'],
+            'periods': reservation['periods'],
+            'waiting': reservation['status'] == 'pending',
+        },
+    }
 
 
 def gate_plan(registry, payload):

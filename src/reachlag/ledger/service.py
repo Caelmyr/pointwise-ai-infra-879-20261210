@@ -51,6 +51,27 @@ class Records:
     def store_sheet(self, sheet):
         return self._store('worksheets', sheet.key, sheet.as_dict())
 
+    def get_intake(self, key):
+        return self._lookup('intake', key)
+
+    def has_intake(self, key):
+        return key in self.data['intake']
+
+    def save_intake(self, key, document):
+        return self._store('intake', key, document)
+
+    def append_intake(self, key, document):
+        self._lookup('intake', key)
+        self.data['intake'][key] = document
+        self.changed = True
+        return True
+
+    def update_reservation(self, key, document):
+        self._lookup('reservations', key)
+        self.data['reservations'][key] = document
+        self.changed = True
+        return True
+
     def get_sheet(self, key):
         return decode_sheet(self._lookup('worksheets', key))
 
@@ -83,6 +104,7 @@ class Records:
     def overview(self):
         return {
             'worksheets': sorted(self.data['worksheets']),
+            'intake': sorted(self.data['intake']),
             'comparisons': sorted(self.data['comparisons']),
             'reservations': sorted(self.data['reservations']),
             'open_assignments': sorted(self.data['handover'].keys() - self.data['received'].keys()),

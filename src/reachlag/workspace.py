@@ -5,6 +5,7 @@ from .gates import EXAMPLE, PEAK
 from .gateway.contracts import Endpoint
 from .gauges import service as gauges
 from .gauges.contracts import identifier, shape
+from .intake import service as intake
 from .lagfit import service as lagfit
 from .ledger.service import Notebook
 
@@ -27,15 +28,20 @@ COMMANDS = (
     (Endpoint('compare-runs', 'GET'), lagfit.compare_runs),
     (Endpoint('planned-range', 'GET', integers=('start', 'end')), forecast.planned_range),
     (Endpoint('peak-audit', 'GET'), forecast.peak_audit),
+    (Endpoint('reserve-audit', 'GET'), forecast.reserve_audit),
     (Endpoint('shift-slice', 'GET', integers=('first', 'last')), dispatch.shift_slice),
     (Endpoint('check-receipts', 'GET', integers=('at',)), dispatch.resolve_open_receipts),
     (Endpoint('trace', 'GET'), inspect_chain),
     (Endpoint('load', 'POST', True), gauges.record_sheet),
+    (Endpoint('ingest', 'POST', True), intake.intake_fragment),
+    (Endpoint('assemble', 'POST', True), intake.assemble),
+    (Endpoint('intake-status', 'GET'), intake.intake_status),
     (Endpoint('worksheet', 'GET', integers=('first', 'last')), gauges.retrieve),
     (Endpoint('fit', 'POST', True), lagfit.rate),
     (Endpoint('evidence', 'GET', integers=('lag',)), lagfit.explain),
     (Endpoint('simulate', 'POST'), forecast.simulate),
     (Endpoint('reserve', 'POST', True), forecast.reserve),
+    (Endpoint('confirm-reserve', 'POST', True), forecast.confirm_reservation),
     (Endpoint('capacity-diff', 'GET'), forecast.compare_reservations),
     (Endpoint('assign', 'POST', True), dispatch.issue),
     (Endpoint('accept', 'POST', True), dispatch.receive),
