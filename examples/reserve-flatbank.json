@@ -1,0 +1,20 @@
+{
+  "reservation": "flat-warning",
+  "run": "flat",
+  "threshold": 10,
+  "hold_minutes": 2,
+  "readings": [
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      14
+    ],
+    [
+      11,
+      5
+    ]
+  ]
+}

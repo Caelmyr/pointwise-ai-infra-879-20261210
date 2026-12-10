@@ -1,0 +1,79 @@
+{
+  "survey": "creek",
+  "compare": [
+    1,
+    4
+  ],
+  "fragments": [
+    {
+      "station": "downstream",
+      "fragment": "downstream-3",
+      "readings": [
+        [
+          6,
+          0
+        ],
+        [
+          7,
+          2
+        ]
+      ]
+    },
+    {
+      "station": "downstream",
+      "fragment": "downstream-2",
+      "readings": [
+        [
+          4,
+          14
+        ],
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "station": "downstream",
+      "fragment": "downstream-1",
+      "readings": [
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          7
+        ]
+      ]
+    },
+    {
+      "station": "upstream",
+      "fragment": "upstream-2",
+      "readings": [
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          0
+        ]
+      ]
+    },
+    {
+      "station": "upstream",
+      "fragment": "upstream-1",
+      "readings": [
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          14
+        ]
+      ]
+    }
+  ]
+}

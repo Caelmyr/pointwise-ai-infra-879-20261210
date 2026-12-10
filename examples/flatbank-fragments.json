@@ -1,0 +1,79 @@
+{
+  "survey": "flatbank",
+  "compare": [
+    1,
+    4
+  ],
+  "fragments": [
+    {
+      "station": "downstream",
+      "fragment": "downstream-3",
+      "readings": [
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          12
+        ]
+      ]
+    },
+    {
+      "station": "downstream",
+      "fragment": "downstream-2",
+      "readings": [
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "station": "downstream",
+      "fragment": "downstream-1",
+      "readings": [
+        [
+          2,
+          12
+        ],
+        [
+          3,
+          12
+        ]
+      ]
+    },
+    {
+      "station": "upstream",
+      "fragment": "upstream-2",
+      "readings": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ]
+      ]
+    },
+    {
+      "station": "upstream",
+      "fragment": "upstream-1",
+      "readings": [
+        [
+          1,
+          10
+        ],
+        [
+          2,
+          10
+        ]
+      ]
+    }
+  ]
+}
